@@ -1,0 +1,163 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Light theme */
+  :root {
+    --surface-base: 248 250 252;
+    --surface-raised: 255 255 255;
+    --surface-overlay: 255 255 255;
+    --surface-sunken: 241 245 249;
+    --line: 226 232 240;
+    --line-strong: 203 213 225;
+    --ink: 15 23 42;
+    --ink-muted: 71 85 105;
+    --ink-faint: 148 163 184;
+    --focus: 59 130 246;
+
+    --node-user: 100 116 139;
+    --node-agw: 147 51 234;
+    --node-aos: 37 99 235;
+    --node-ags: 13 148 136;
+    --node-guard: 219 39 119;
+    --node-cas: 8 145 178;
+    --node-mcp: 22 163 74;
+    --node-tool: 234 88 12;
+    --node-llm: 202 138 4;
+    --node-error: 220 38 38;
+    --node-success: 22 163 74;
+
+    color-scheme: light;
+  }
+
+  /* Dark theme — the default for a monitoring tool. */
+  .dark {
+    --surface-base: 9 11 17;
+    --surface-raised: 17 21 30;
+    --surface-overlay: 23 28 39;
+    --surface-sunken: 13 16 24;
+    --line: 34 41 56;
+    --line-strong: 51 61 82;
+    --ink: 226 232 240;
+    --ink-muted: 148 163 184;
+    --ink-faint: 100 116 139;
+    --focus: 56 189 248;
+
+    --node-user: 148 163 184;
+    --node-agw: 168 85 247;
+    --node-aos: 59 130 246;
+    --node-ags: 45 212 191;
+    --node-guard: 244 114 182;
+    --node-cas: 34 211 238;
+    --node-mcp: 34 197 94;
+    --node-tool: 249 115 22;
+    --node-llm: 234 179 8;
+    --node-error: 248 113 113;
+    --node-success: 34 197 94;
+
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-surface-base text-ink font-sans antialiased;
+  }
+
+  ::selection {
+    background: rgb(var(--focus) / 0.3);
+  }
+}
+
+@layer components {
+  .panel {
+    @apply bg-surface-raised border border-line rounded-xl;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-surface-overlay
+           px-3 py-2 text-sm font-medium text-ink transition
+           hover:border-line-strong hover:bg-surface-sunken
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--focus))]
+           disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-primary {
+    @apply border-transparent bg-[rgb(var(--focus))] text-white hover:bg-[rgb(var(--focus)/0.85)]
+           hover:border-transparent;
+  }
+
+  .field {
+    @apply w-full rounded-lg border border-line bg-surface-sunken px-2.5 py-1.5 text-sm text-ink
+           placeholder:text-ink-faint focus:border-[rgb(var(--focus))] focus:outline-none
+           focus:ring-1 focus:ring-[rgb(var(--focus))];
+  }
+
+  .kv-key {
+    @apply text-[11px] font-medium uppercase tracking-wide text-ink-faint;
+  }
+
+  .kv-value {
+    @apply font-mono text-[13px] text-ink break-words;
+  }
+}
+
+/* Slim scrollbars keep dense panels readable. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--line-strong)) transparent;
+}
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: rgb(var(--line-strong));
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* React Flow surface adapts to the active theme. */
+.react-flow__background {
+  background-color: rgb(var(--surface-sunken));
+}
+.react-flow__edge-path {
+  stroke: rgb(var(--line-strong));
+  stroke-width: 1.75;
+}
+.react-flow__edge.is-active .react-flow__edge-path {
+  stroke: rgb(var(--focus));
+  stroke-width: 2.5;
+}
+.react-flow__edge.is-error .react-flow__edge-path {
+  stroke: rgb(var(--node-error));
+}
+.react-flow__attribution {
+  display: none;
+}
+.react-flow__controls-button {
+  background: rgb(var(--surface-overlay));
+  border-bottom: 1px solid rgb(var(--line));
+  fill: rgb(var(--ink-muted));
+}
+.react-flow__controls-button:hover {
+  background: rgb(var(--surface-sunken));
+}
+.react-flow__minimap {
+  background-color: rgb(var(--surface-raised));
+  border: 1px solid rgb(var(--line));
+  border-radius: 8px;
+}
