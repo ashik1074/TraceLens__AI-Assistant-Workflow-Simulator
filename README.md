@@ -228,6 +228,11 @@ with `BENIGN_PATTERNS`. **To support a new log line, add a matcher to `server/sr
    verdict and, when CAS rejected it, *why*: too large with the limit, unsupported type, unsafe
    content, too large to check, no readable content). CAS logs a file's byte size only when it
    rejects it as oversized; otherwise the size shows as "not logged by CAS".
+   The step column opens with **What entered this phase** and **What exited this phase**: a
+   plain-language summary of the input and the output, the logged facts on each side (verdicts,
+   status codes, tokens, tool arguments, file details, reasons), and a link to the step it came
+   from / goes to. Prompt, answer and file text are never logged, and the panel says so. The
+   step's raw fields remain under **All logged fields**.
 4. The panel starts collapsed to a one-line bar that still shows the step and the outcome. Use
    **Expand details / Collapse**, or click a node: the panel opens a little, and dragging its top
    edge ("drag to resize") shows everything. Walk the flow with **Previous / Next**, ← / →, the

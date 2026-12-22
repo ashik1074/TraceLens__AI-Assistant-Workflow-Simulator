@@ -1,7 +1,26 @@
-import { AlertTriangle, Coins, FileTerminal, Info, Layers } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import clsx from 'clsx';
+import {
+  AlertTriangle,
+  ChevronRight,
+  Coins,
+  FileTerminal,
+  Info,
+  Layers,
+  ListTree,
+  Package,
+  ReceiptText,
+} from 'lucide-react';
+import { PhaseFlow } from './PhaseFlow';
 import { SeverityBadge } from './Badges';
 import { CopyButton } from './CopyButton';
-import { RecordSummary } from './RecordSummary';
+import {
+  AttachmentsCard,
+  IdentifiersCard,
+  OutcomeCard,
+  TimingCard,
+  ToolsCard,
+} from './RecordSummary';
 import { tone } from '@/lib/color';
 import { formatNumber, isBlank } from '@/lib/format';
 import { useSimulatorStore } from '@/store/useSimulatorStore';
@@ -188,6 +207,107 @@ const ErrorBanner = ({ errors }: { errors: ErrorRecord[] }) => (
   </section>
 );
 
+const ALL_FIELDS_KEY = 'aiws:allFieldsOpen';
+
+/**
+ * Every logged field of the step. Once the entered / exited sections tell the
+ * story it is folded away by default; the choice is remembered.
+ */
+const AllFields = ({
+  count,
+  collapsible,
+  children,
+}: {
+  count: number;
+  collapsible: boolean;
+  children: ReactNode;
+}) => {
+  const [open, setOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem(ALL_FIELDS_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const shown = !collapsible || open;
+  const toggle = () => {
+    const next = !open;
+    setOpen(next);
+    try {
+      window.localStorage.setItem(ALL_FIELDS_KEY, next ? '1' : '0');
+    } catch {
+      /* storage unavailable — the toggle still works for this session */
+    }
+  };
+
+  return (
+    <section>
+      {collapsible ? (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={shown}
+          className="flex items-center gap-1.5 rounded text-[11px] font-semibold uppercase tracking-wide text-ink-faint
+            transition hover:text-ink-muted"
+        >
+          <ChevronRight
+            className={clsx('h-3.5 w-3.5 transition-transform duration-200', shown && 'rotate-90')}
+          />
+          All logged fields
+          <span className="font-mono font-normal">({count})</span>
+        </button>
+      ) : (
+        <h4 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+          <Info className="h-3.5 w-3.5" />
+          Execution information
+        </h4>
+      )}
+      <div
+        className={clsx(
+          'grid transition-[grid-template-rows,opacity] duration-300 ease-out-expo motion-reduce:transition-none',
+          shown ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+        )}
+      >
+        <div className="min-h-0 overflow-hidden" {...(shown ? {} : { inert: '' })}>
+          {children}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+/**
+ * One column of the details panel. From `xl` up every column scrolls on its
+ * own, so a short peek still shows the top of all three side by side.
+ */
+const Column = ({
+  title,
+  icon: Icon,
+  className,
+  children,
+}: {
+  title: string;
+  icon: typeof Info;
+  className?: string;
+  children: ReactNode;
+}) => (
+  <div
+    className={clsx(
+      'min-h-0 min-w-0 border-line max-lg:border-t max-lg:first:border-t-0 xl:overflow-y-auto',
+      className,
+    )}
+  >
+    <h3
+      className="z-[1] flex items-center gap-1.5 bg-surface-raised/95 px-4 pb-2 pt-3 text-[11px] font-semibold
+        uppercase tracking-[0.12em] text-ink-muted backdrop-blur xl:sticky xl:top-0"
+    >
+      <Icon className="h-3.5 w-3.5" />
+      {title}
+    </h3>
+    <div className="space-y-3 px-4 pb-4">{children}</div>
+  </div>
+);
+
 export const StepDetails = () => {
   const execution = useSimulatorStore((s) => s.execution);
   const currentStepIndex = useSimulatorStore((s) => s.currentStepIndex);
@@ -216,72 +336,81 @@ export const StepDetails = () => {
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="min-w-0 space-y-4">
-            {step.subtitle && (
-              <p className="break-words font-mono text-[13px] text-ink-muted">{step.subtitle}</p>
+    // Phone: one stacked, naturally tall column.
+    // lg: the step on the left, the record stacked on the right, one scroll.
+    // xl: three columns (step · record · usage & files), each scrolling alone.
+    <div className="h-full min-h-0 overflow-y-auto xl:overflow-hidden">
+      <div
+        className="grid min-h-full grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr]
+          xl:h-full xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1fr)] xl:grid-rows-1"
+      >
+        <Column title="Selected step" icon={ListTree} className="lg:row-span-2 xl:row-span-1">
+          {step.subtitle && (
+            <p className="break-words rounded-md border border-line/70 bg-surface-sunken px-3 py-2 font-mono text-[13px] text-ink-muted">
+              {step.subtitle}
+            </p>
+          )}
+
+          {stepErrors.length > 0 && <ErrorBanner errors={stepErrors} />}
+
+          {step.io && <PhaseFlow io={step.io} />}
+
+          {step.tokens &&
+            (step.tokens.totalTokens !== undefined || step.tokens.promptTokens !== undefined) && (
+              <TokenBlock tokens={step.tokens} />
             )}
 
-            {stepErrors.length > 0 && <ErrorBanner errors={stepErrors} />}
-
-            {step.tokens &&
-              (step.tokens.totalTokens !== undefined || step.tokens.promptTokens !== undefined) && (
-                <TokenBlock tokens={step.tokens} />
-              )}
-
-            {inlineEntries.length > 0 && (
-              <section>
-                <h4 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
-                  <Info className="h-3.5 w-3.5" />
-                  Execution information
-                </h4>
-                {/* Two aligned label/value columns read far faster than a
-                    free-flowing grid of stacked pairs. */}
-                <dl className="mt-1.5 gap-x-8 sm:columns-2 sm:[&>div]:break-inside-avoid">
-                  {inlineEntries.map(([label, text]) => (
-                    <FactRow key={label} label={label} value={text} />
-                  ))}
-                </dl>
-              </section>
-            )}
-
-            {blockEntries.length > 0 && (
-              <section className="space-y-3">
-                <h4 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
-                  <Layers className="h-3.5 w-3.5" />
-                  Payload
-                </h4>
-                {blockEntries.map(([label, text]) => (
-                  <FactBlock key={label} label={label} value={text} />
+          {inlineEntries.length > 0 && (
+            <AllFields count={inlineEntries.length} collapsible={Boolean(step.io)}>
+              {/* Splits into two aligned columns only when there is room for both. */}
+              <dl className="mt-1.5 gap-x-8 [columns:2_320px] [&>div]:break-inside-avoid">
+                {inlineEntries.map(([label, text]) => (
+                  <FactRow key={label} label={label} value={text} />
                 ))}
-              </section>
-            )}
+              </dl>
+            </AllFields>
+          )}
 
-            {step.rawLogs.length > 0 && (
-              <section>
-                <div className="flex items-center gap-1.5">
-                  <h4 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
-                    <FileTerminal className="h-3.5 w-3.5" />
-                    Source log line{step.rawLogs.length > 1 ? 's' : ''}
-                    <span className="font-mono text-ink-faint">({step.rawLogs.length})</span>
-                  </h4>
-                  <CopyButton value={step.rawLogs.join('\n')} label="Copy source log lines" />
-                </div>
-                <pre className="mt-1.5 max-h-56 overflow-auto rounded-md border border-line bg-surface-sunken p-3 font-mono text-[12px] leading-relaxed text-ink-muted">
-                  {step.rawLogs.join('\n')}
-                </pre>
-              </section>
-            )}
-          </div>
+          {blockEntries.length > 0 && (
+            <section className="space-y-3">
+              <h4 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+                <Layers className="h-3.5 w-3.5" />
+                Payload
+              </h4>
+              {blockEntries.map(([label, text]) => (
+                <FactBlock key={label} label={label} value={text} />
+              ))}
+            </section>
+          )}
 
-          {/* The record (outcome, TID/CID, timings, attachments) sits beside the step. */}
-          <div className="space-y-3 lg:order-none">
-            <RecordSummary />
-            <WorkflowTokenSummary summary={execution.tokenSummary} />
-          </div>
-        </div>
+          {step.rawLogs.length > 0 && (
+            <section>
+              <div className="flex items-center gap-1.5">
+                <h4 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+                  <FileTerminal className="h-3.5 w-3.5" />
+                  Source log line{step.rawLogs.length > 1 ? 's' : ''}
+                  <span className="font-mono text-ink-faint">({step.rawLogs.length})</span>
+                </h4>
+                <CopyButton value={step.rawLogs.join('\n')} label="Copy source log lines" />
+              </div>
+              <pre className="mt-1.5 max-h-56 overflow-auto rounded-md border border-line bg-surface-sunken p-3 font-mono text-[12px] leading-relaxed text-ink-muted">
+                {step.rawLogs.join('\n')}
+              </pre>
+            </section>
+          )}
+        </Column>
+
+        <Column title="Record" icon={ReceiptText} className="lg:border-l">
+          <OutcomeCard execution={execution} />
+          <IdentifiersCard execution={execution} />
+          <TimingCard execution={execution} />
+        </Column>
+
+        <Column title="Usage & files" icon={Package} className="lg:col-start-2 lg:border-l xl:col-start-3">
+          <AttachmentsCard execution={execution} />
+          <WorkflowTokenSummary summary={execution.tokenSummary} />
+          <ToolsCard execution={execution} />
+        </Column>
       </div>
     </div>
   );

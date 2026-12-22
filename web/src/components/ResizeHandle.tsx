@@ -19,6 +19,7 @@ export const ResizeHandle = () => {
   const setDetailsHeight = useSimulatorStore((s) => s.setDetailsHeight);
   const resetDetailsHeight = useSimulatorStore((s) => s.resetDetailsHeight);
   const toggleDetailsCollapsed = useSimulatorStore((s) => s.toggleDetailsCollapsed);
+  const setDetailsDragging = useSimulatorStore((s) => s.setDetailsDragging);
 
   const [dragging, setDragging] = useState(false);
   const origin = useRef({ y: 0, height: 0 });
@@ -31,8 +32,9 @@ export const ResizeHandle = () => {
       origin.current = { y: event.clientY, height: detailsCollapsed ? 0 : detailsHeight };
       if (detailsCollapsed) toggleDetailsCollapsed(false);
       setDragging(true);
+      setDetailsDragging(true);
     },
-    [detailsCollapsed, detailsHeight, toggleDetailsCollapsed],
+    [detailsCollapsed, detailsHeight, toggleDetailsCollapsed, setDetailsDragging],
   );
 
   const onPointerMove = useCallback(
@@ -48,7 +50,8 @@ export const ResizeHandle = () => {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
     setDragging(false);
-  }, []);
+    setDetailsDragging(false);
+  }, [setDetailsDragging]);
 
   const onKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {

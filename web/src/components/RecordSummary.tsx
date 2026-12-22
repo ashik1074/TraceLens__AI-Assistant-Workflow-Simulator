@@ -48,7 +48,7 @@ const Row = ({
 );
 
 /** The plain-language answer to "what happened to this request?". */
-const OutcomeCard = ({ execution }: { execution: ExecutionRecord }) => {
+export const OutcomeCard = ({ execution }: { execution: ExecutionRecord }) => {
   const selectStepById = useSimulatorStore((s) => s.selectStepById);
   const { outcome, status } = execution;
   const token = EXECUTION_TOKENS[status];
@@ -150,74 +150,78 @@ const AttachmentCard = ({ file }: { file: AttachmentSummary }) => (
   </div>
 );
 
-/**
- * Everything about the selected record that used to crowd the top of the
- * screen: outcome, ids (TID / CID), timings, attachments and tools.
- */
-export const RecordSummary = () => {
-  const execution = useSimulatorStore((s) => s.execution);
-  if (!execution) return null;
+/** Big, scannable number tile used in the timing card. */
+const Stat = ({ label, value, wide = false }: { label: string; value?: string; wide?: boolean }) => (
+  <div className={`rounded-md border border-line/70 bg-surface-sunken px-2.5 py-2 ${wide ? 'col-span-2' : ''}`}>
+    <dt className="text-[10px] font-medium uppercase tracking-wide text-ink-faint">{label}</dt>
+    <dd className="mt-0.5 break-all font-mono text-[13px] font-medium text-ink">{value || '—'}</dd>
+  </div>
+);
+
+export const IdentifiersCard = ({ execution }: { execution: ExecutionRecord }) => (
+  <Card title="Identifiers" icon={Fingerprint}>
+    <dl>
+      <Row
+        label="CID"
+        value={execution.cid}
+        hint="Correlation id — AGW logs it as TID[…], AGS as CID[…], AOS as CID=…"
+        copy
+      />
+      <Row label="TID" value={execution.tid} hint="AOS trace id (TID=…)" copy />
+      <Row label="Conversation" value={execution.conversationId} copy />
+      <Row label="User" value={execution.userId} copy />
+      <Row label="ASP" value={execution.aspId} copy />
+    </dl>
+  </Card>
+);
+
+export const TimingCard = ({ execution }: { execution: ExecutionRecord }) => {
   const lines = execution.counts.lines;
   const totalLines = Object.values(lines).reduce((a, b) => a + b, 0);
-
   return (
-    <div className="space-y-3">
-      <OutcomeCard execution={execution} />
-
-      <Card title="Identifiers" icon={Fingerprint}>
-        <dl>
-          <Row
-            label="CID"
-            value={execution.cid}
-            hint="Correlation id — AGW logs it as TID[…], AGS as CID[…], AOS as CID=…"
-            copy
-          />
-          <Row label="TID" value={execution.tid} hint="AOS trace id (TID=…)" copy />
-          <Row label="Conversation" value={execution.conversationId} copy />
-          <Row label="User" value={execution.userId} copy />
-          <Row label="ASP" value={execution.aspId} copy />
-        </dl>
-      </Card>
-
-      <Card title="Timing & traffic" icon={Timer}>
-        <dl>
-          <Row label="Started" value={formatTimestamp(execution.startTime)} />
-          <Row label="Ended" value={formatTimestamp(execution.endTime)} />
-          <Row label="Duration" value={formatDuration(execution.durationMs)} />
-          <Row label="Steps" value={`${execution.steps.length} · ${totalLines} log lines`} />
-          {execution.endpoint && <Row label="Endpoint" value={execution.endpoint} />}
-        </dl>
-        <div className="mt-2 flex flex-wrap items-center gap-1">
-          <HttpStatusBadge status={execution.httpStatus} />
-          {ALL_COMPONENTS.filter((c) => lines[c] > 0).map((c) => (
-            <ToneBadge key={c} token={COMPONENT_TOKENS[c]}>
-              {c} {lines[c]}
-            </ToneBadge>
-          ))}
-        </div>
-      </Card>
-
-      {execution.attachments.length > 0 && (
-        <Card title={`Attachment${execution.attachments.length > 1 ? 's' : ''}`} icon={Paperclip}>
-          <div className="space-y-2">
-            {execution.attachments.map((file, i) => (
-              <AttachmentCard key={file.fileId ?? `${file.name}-${i}`} file={file} />
-            ))}
-          </div>
-        </Card>
-      )}
-
-      {execution.toolsUsed.length > 0 && (
-        <Card title="Tools used" icon={Wrench}>
-          <div className="flex flex-wrap gap-1">
-            {execution.toolsUsed.map((tool) => (
-              <ToneBadge key={tool} token="node-tool" className="font-mono">
-                {tool}
-              </ToneBadge>
-            ))}
-          </div>
-        </Card>
-      )}
-    </div>
+    <Card title="Timing & traffic" icon={Timer}>
+      <dl className="grid grid-cols-2 gap-1.5">
+        <Stat label="Started" value={formatTimestamp(execution.startTime)} />
+        <Stat label="Ended" value={formatTimestamp(execution.endTime)} />
+        <Stat label="Duration" value={formatDuration(execution.durationMs)} />
+        <Stat label="Steps · log lines" value={`${execution.steps.length} · ${totalLines}`} />
+        {execution.endpoint && <Stat label="Endpoint" value={execution.endpoint} wide />}
+      </dl>
+      <div className="mt-2 flex flex-wrap items-center gap-1">
+        <HttpStatusBadge status={execution.httpStatus} />
+        {ALL_COMPONENTS.filter((c) => lines[c] > 0).map((c) => (
+          <ToneBadge key={c} token={COMPONENT_TOKENS[c]}>
+            {c} {lines[c]}
+          </ToneBadge>
+        ))}
+      </div>
+    </Card>
   );
 };
+
+export const AttachmentsCard = ({ execution }: { execution: ExecutionRecord }) =>
+  execution.attachments.length > 0 ? (
+    <Card title={`Attachment${execution.attachments.length > 1 ? 's' : ''}`} icon={Paperclip}>
+      <div className="space-y-2">
+        {execution.attachments.map((file, i) => (
+          <AttachmentCard key={file.fileId ?? `${file.name}-${i}`} file={file} />
+        ))}
+      </div>
+    </Card>
+  ) : null;
+
+export const ToolsCard = ({ execution }: { execution: ExecutionRecord }) => (
+  <Card title="Tools used" icon={Wrench}>
+    {execution.toolsUsed.length > 0 ? (
+      <div className="flex flex-wrap gap-1">
+        {execution.toolsUsed.map((tool) => (
+          <ToneBadge key={tool} token="node-tool" className="font-mono">
+            {tool}
+          </ToneBadge>
+        ))}
+      </div>
+    ) : (
+      <p className="text-[12px] text-ink-muted">No MCP tool was called in this record.</p>
+    )}
+  </Card>
+);

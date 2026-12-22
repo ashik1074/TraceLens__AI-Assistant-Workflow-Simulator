@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import clsx from 'clsx';
-import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
+import { ChevronUp, RotateCcw } from 'lucide-react';
 import { ErrorPanel } from '@/components/ErrorPanel';
 import { ExecutionError, LoadingExecution, SelectionPrompt } from '@/components/EmptyState';
 import { ExecutionHeader } from '@/components/ExecutionHeader';
@@ -250,34 +250,70 @@ const PanelHeader = () => {
           aria-expanded={!detailsCollapsed}
           title={detailsCollapsed ? 'Show the details panel (drag its top edge to make it taller)' : 'Hide the details panel'}
         >
-          {detailsCollapsed ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-          {detailsCollapsed ? 'Expand details' : 'Collapse'}
+          {/* One chevron that turns over, rather than swapping icons. */}
+          <ChevronUp
+            className={clsx(
+              'h-4 w-4 transition-transform duration-300 ease-out-expo motion-reduce:transition-none',
+              !detailsCollapsed && 'rotate-180',
+            )}
+          />
+          <span className="inline-block min-w-[6.5rem] text-left">
+            {detailsCollapsed ? 'Expand details' : 'Collapse details'}
+          </span>
         </button>
       </div>
     </div>
   );
 };
 
-/** Draggable details panel — shared by the docked and the fullscreen layout. */
+/**
+ * Draggable details panel — shared by the docked and the fullscreen layout.
+ *
+ * The body is always mounted and slides open / shut: a grid row animating
+ * between 0fr and 1fr works whether the body has a dragged height (desktop)
+ * or its natural height (phone). While the divider is dragged the height
+ * follows the pointer with no easing, so resizing never feels laggy.
+ */
 const DetailsPanel = () => {
   const detailsHeight = useSimulatorStore((s) => s.detailsHeight);
   const detailsCollapsed = useSimulatorStore((s) => s.detailsCollapsed);
+  const dragging = useSimulatorStore((s) => s.detailsDragging);
+  const open = !detailsCollapsed;
 
   return (
     <>
       <ResizeHandle />
       <PanelHeader />
-      {!detailsCollapsed && (
-        <section
-          // Below `lg` the column scrolls, so the panel keeps its natural
-          // height; from `lg` up it takes exactly the height the user dragged.
-          className="min-h-0 shrink-0 bg-surface-raised lg:h-[var(--details-h)]"
-          style={{ '--details-h': `${detailsHeight}px` } as CSSProperties}
-          aria-label="Step and record details"
+      <div
+        className={clsx(
+          'grid shrink-0 bg-surface-raised',
+          'transition-[grid-template-rows] duration-[380ms] ease-out-expo motion-reduce:transition-none',
+          open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+        )}
+      >
+        {/* The grid item itself must carry no height, or 0fr cannot shrink it. */}
+        <div
+          {...(open ? {} : { inert: '' })}
+          aria-hidden={!open}
+          className={clsx(
+            'min-h-0 overflow-hidden',
+            'transition-[opacity,transform,visibility] duration-[380ms] ease-out-expo motion-reduce:transition-none',
+            open ? 'visible translate-y-0 opacity-100' : 'invisible translate-y-3 opacity-0',
+          )}
         >
-          <StepDetails />
-        </section>
-      )}
+          <section
+            className={clsx(
+              'lg:h-[var(--details-h)]',
+              // Reset / reclamp glide too; a drag follows the pointer directly.
+              !dragging && 'transition-[height] duration-[380ms] ease-out-expo motion-reduce:transition-none',
+            )}
+            style={{ '--details-h': `${detailsHeight}px` } as CSSProperties}
+            aria-label="Step and record details"
+          >
+            <StepDetails />
+          </section>
+        </div>
+      </div>
     </>
   );
 };

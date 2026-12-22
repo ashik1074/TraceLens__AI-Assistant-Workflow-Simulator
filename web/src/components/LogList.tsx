@@ -118,8 +118,25 @@ const Skeleton = () => (
 );
 
 /** Slim strip shown in place of the sidebar once it is collapsed. */
-const SidebarRail = ({ count, onExpand }: { count: number; onExpand: () => void }) => (
-  <div className="hidden w-11 shrink-0 flex-col items-center gap-3 border-r border-line bg-surface-raised py-3 lg:flex">
+const SidebarRail = ({
+  count,
+  onExpand,
+  shown,
+}: {
+  count: number;
+  onExpand: () => void;
+  shown: boolean;
+}) => (
+  <div
+    {...(shown ? {} : { inert: '' })}
+    aria-hidden={!shown}
+    className={clsx(
+      'absolute inset-y-0 left-0 hidden w-11 flex-col items-center gap-3 bg-surface-raised py-3 lg:flex',
+      'transition-[opacity,visibility] ease-out motion-reduce:transition-none',
+      // Fades in once the list has mostly slid away, and out immediately.
+      shown ? 'visible opacity-100 delay-150 duration-200' : 'invisible opacity-0 duration-100',
+    )}
+  >
     <button
       type="button"
       onClick={onExpand}
@@ -171,23 +188,27 @@ export const LogList = () => {
   }, [visible, records.length]);
 
   return (
-    <>
-      {/* Collapsing is a desktop affordance — on a phone the list is the only
-          way to pick a record, so it always stays reachable there. */}
-      {sidebarCollapsed && (
-        <SidebarRail count={records.length} onExpand={() => toggleSidebar(false)} />
-      )}
-
-      {/* Below `lg` the shell stacks, so the sidebar must be height-bounded —
-          `h-full` there would consume the column and push the workflow
-          off-screen. Collapsing only applies from `lg` up. */}
-      <aside
+    // The outer shell animates its width (370px ⇄ 44px rail). The list inside
+    // keeps its full width and slides / fades, so nothing reflows mid-motion.
+    // Collapsing is a desktop affordance — on a phone the list is the only way
+    // to pick a record, so there it always stays visible and height-bounded.
+    <div
       className={clsx(
-        `flex min-h-0 w-full shrink-0 flex-col border-b border-line bg-surface-raised
-         max-h-[45vh] lg:h-full lg:max-h-none lg:w-[370px] lg:border-b-0 lg:border-r`,
-        sidebarCollapsed && 'lg:hidden',
+        'relative w-full shrink-0 border-b border-line lg:h-full lg:overflow-hidden lg:border-b-0 lg:border-r',
+        'lg:transition-[width] lg:duration-[420ms] lg:ease-out-expo motion-reduce:transition-none',
+        sidebarCollapsed ? 'lg:w-11' : 'lg:w-[370px]',
       )}
     >
+      <SidebarRail count={records.length} onExpand={() => toggleSidebar(false)} shown={sidebarCollapsed} />
+
+      <aside
+        className={clsx(
+          `flex min-h-0 w-full flex-col bg-surface-raised max-h-[45vh]
+           lg:h-full lg:max-h-none lg:w-[370px]`,
+          'lg:transition-[opacity,transform,visibility] lg:duration-[420ms] lg:ease-out-expo motion-reduce:transition-none',
+          sidebarCollapsed && 'lg:invisible lg:-translate-x-6 lg:opacity-0',
+        )}
+      >
       <div className="flex items-center gap-2 px-3 pt-3">
         <h2 className="text-sm font-semibold">Log Records</h2>
         <span
@@ -270,7 +291,7 @@ export const LogList = () => {
           </p>
         )}
       </div>
-    </aside>
-    </>
+      </aside>
+    </div>
   );
 };

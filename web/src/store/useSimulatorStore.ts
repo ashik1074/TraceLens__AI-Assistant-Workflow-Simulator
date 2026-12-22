@@ -135,6 +135,8 @@ interface SimulatorState {
   detailsHeight: number;
   detailsCollapsed: boolean;
   sidebarCollapsed: boolean;
+  /** True while the divider is being dragged — size animations pause. */
+  detailsDragging: boolean;
   /** Diagram takes over the whole viewport. */
   diagramFullscreen: boolean;
   /** Bumped whenever the canvas changes size, so the diagram can re-fit. */
@@ -158,6 +160,7 @@ interface SimulatorState {
   /** Opens a collapsed panel a little; an open panel keeps its size. */
   peekDetails: () => void;
   toggleSidebar: (collapsed?: boolean) => void;
+  setDetailsDragging: (dragging: boolean) => void;
   setDiagramFullscreen: (full: boolean) => void;
   toggleDiagramFullscreen: () => void;
 
@@ -229,6 +232,7 @@ export const useSimulatorStore = create<SimulatorState>((set, get) => ({
   // Collapsed by default so the diagram gets the room; a node click opens it.
   detailsCollapsed: readStored('aiws:detailsCollapsed.v2', (raw) => raw === '1', true),
   sidebarCollapsed: readStored('aiws:sidebarCollapsed', (raw) => raw === '1', false),
+  detailsDragging: false,
   diagramFullscreen: false,
   stageSeq: 0,
 
@@ -353,6 +357,8 @@ export const useSimulatorStore = create<SimulatorState>((set, get) => ({
     store('aiws:detailsHeight', String(detailsHeight));
     set((state) => ({ detailsCollapsed: false, detailsHeight, stageSeq: state.stageSeq + 1 }));
   },
+
+  setDetailsDragging: (detailsDragging) => set({ detailsDragging }),
 
   toggleSidebar: (collapsed) => {
     const sidebarCollapsed = collapsed ?? !get().sidebarCollapsed;

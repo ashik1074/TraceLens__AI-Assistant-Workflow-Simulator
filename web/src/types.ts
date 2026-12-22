@@ -84,6 +84,27 @@ export interface WorkflowStep {
   rawLogs: string[];
   errorIds: string[];
   synthetic?: boolean;
+  /** What entered this phase and what left it. */
+  io?: StepIo;
+}
+
+/** One fact on the way into or out of a phase. */
+export interface IoItem {
+  label: string;
+  value: string;
+  tone?: 'good' | 'bad' | 'warn';
+}
+
+export interface IoSide {
+  summary: string;
+  items: IoItem[];
+  /** The step it came from (entered) or goes to (exited). */
+  peer?: { stepId: string; label: string };
+}
+
+export interface StepIo {
+  entered: IoSide;
+  exited: IoSide;
 }
 
 export type Severity = 'INFO' | 'WARNING' | 'ERROR' | 'CRITICAL';

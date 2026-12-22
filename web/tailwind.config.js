@@ -41,6 +41,10 @@ export default {
         sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
         mono: ['JetBrains Mono', 'SFMono-Regular', 'Consolas', 'monospace'],
       },
+      transitionTimingFunction: {
+        // Fast start, long gentle settle — reads as a smooth slide, not a snap.
+        'out-expo': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
       keyframes: {
         'fade-in': {
           from: { opacity: '0', transform: 'translateY(4px)' },

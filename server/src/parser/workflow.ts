@@ -17,6 +17,7 @@ import type {
 import type { AttachmentInfo, LogGroup } from './correlate';
 import { detectErrors, isBenign, type DetectedError } from './errors';
 import { describeRejection } from './patterns';
+import { attachIo } from './io';
 
 export interface BuildOptions {
   extraErrorPatterns?: RegExp[];
@@ -1734,6 +1735,8 @@ export const buildExecution = (group: LogGroup, options: BuildOptions = {}): Exe
   errors.forEach((error, i) => {
     error.number = i + 1;
   });
+
+  attachIo(steps, { kind, attachments: fileSummaries, outcome });
 
   outcome.stepId = (decisionDraft && idOf.get(decisionDraft)) ?? (terminal && idOf.get(terminal)) ?? undefined;
 
