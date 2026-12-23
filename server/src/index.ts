@@ -2,7 +2,10 @@ import compression from 'compression';
 import cors from 'cors';
 import express from 'express';
 import { COMPONENTS, config } from './config/env';
-import { requireApiToken } from './middleware/auth';
+import { requireAuth } from './middleware/auth';
+import { sessionSecretIsEphemeral } from './auth/session';
+import { loadUsers } from './auth/users';
+import { authRouter } from './routes/auth';
 import { errorHandler, notFound } from './middleware/errorHandler';
 import { healthRouter } from './routes/health';
 import { logsRouter } from './routes/logs';
@@ -11,24 +14,27 @@ import { getExecutions } from './services/logStore';
 const app = express();
 
 app.disable('x-powered-by');
+// Behind the Vite proxy / a reverse proxy, so req.ip and req.secure are real.
+app.set('trust proxy', 'loopback');
 app.use(compression());
 app.use(express.json({ limit: '1mb' }));
 app.use(
   cors({
     origin: config.corsOrigin === '*' ? true : config.corsOrigin.split(',').map((o) => o.trim()),
-    credentials: false,
+    credentials: true,
   }),
 );
 
 // Health stays unauthenticated so probes work without the shared secret.
 app.use('/api/health', healthRouter);
-app.use('/api/logs', requireApiToken, logsRouter);
+app.use('/api/auth', authRouter);
+app.use('/api/logs', requireAuth, logsRouter);
 
 app.use('/api', notFound);
 app.use(errorHandler);
 
 const server = app.listen(config.port, () => {
-  console.log(`\n  AI Assistant Workflow Simulator — API`);
+  console.log(`\n  TraceLens — API`);
   console.log(`  ─────────────────────────────────────`);
   console.log(`  listening   http://localhost:${config.port}`);
   console.log(
@@ -40,7 +46,11 @@ const server = app.listen(config.port, () => {
     console.log(`  ${component}         ${s.current}${s.archiveDir ? ` + ${s.archiveDir}/` : ''}${user}`);
   }
   console.log(`  history     ${config.historyDays ? `${config.historyDays} day(s)` : 'everything available'}`);
-  console.log(`  auth        ${config.apiToken ? 'x-api-key required' : 'disabled'}\n`);
+  console.log(`  sign-in     ${loadUsers().length} user(s) from ${config.auth.usersFile}`);
+  if (sessionSecretIsEphemeral) {
+    console.log('  sign-in     SESSION_SECRET not set — sessions end whenever the server restarts');
+  }
+  console.log(`  api key     ${config.apiToken ? 'accepted as an alternative to sign-in' : 'not configured'}\n`);
 
   // Warm the cache so the first page load does not wait for the full read.
   const started = Date.now();

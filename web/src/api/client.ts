@@ -3,6 +3,14 @@ import type { ExecutionRecord, LatestResponse, LogFilters } from '@/types';
 const BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 const TOKEN = import.meta.env.VITE_API_TOKEN ?? '';
 
+export const UNAUTHORIZED_EVENT = 'tracelens:unauthorized';
+
+export interface SessionUser {
+  email: string;
+  name: string;
+  role: string;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -18,6 +26,8 @@ const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
   let response: Response;
   try {
     response = await fetch(`${BASE}${path}`, {
+      // The session lives in an httpOnly cookie; send it even to a separate API origin.
+      credentials: 'include',
       ...init,
       headers: {
         Accept: 'application/json',
@@ -45,6 +55,10 @@ const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
       payload && typeof payload === 'object' && 'code' in payload
         ? String((payload as { code: unknown }).code)
         : undefined;
+    // A data call that lost its session sends the app back to the sign-in page.
+    if (response.status === 401 && code === 'AUTH_REQUIRED') {
+      window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
+    }
     throw new ApiError(message, response.status, code);
   }
 
@@ -82,6 +96,17 @@ export const api = {
     request<LatestResponse>(`/api/logs/refresh?${toQuery(filters, limit)}`, { method: 'POST' }),
 
   execution: (id: string) => request<ExecutionRecord>(`/api/logs/${encodeURIComponent(id)}`),
+
+  auth: {
+    me: () => request<{ user: SessionUser }>('/api/auth/me'),
+    login: (email: string, password: string, remember: boolean) =>
+      request<{ user: SessionUser }>('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, remember }),
+      }),
+    logout: () => request<{ ok: true }>('/api/auth/logout', { method: 'POST' }),
+  },
 
   health: () => request<{ status: string; logSource: string }>('/api/health'),
 };

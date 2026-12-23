@@ -11,6 +11,7 @@ import {
   Workflow,
 } from 'lucide-react';
 import { ToneBadge } from './Badges';
+import { UserMenu } from './UserMenu';
 import { formatRelative } from '@/lib/format';
 import { AUTO_REFRESH_OPTIONS, useSimulatorStore } from '@/store/useSimulatorStore';
 
@@ -112,11 +113,9 @@ export const Header = () => {
             <Workflow className="h-5 w-5 text-[rgb(var(--focus))]" />
           </span>
           <div className="leading-tight">
-            <h1 className="text-[15px] font-semibold tracking-tight">
-              AI Assistant Log Flow Simulator
-            </h1>
+            <h1 className="text-[15px] font-semibold tracking-tight">TraceLens</h1>
             <p className="text-xs text-ink-muted">
-              AGW · AGS · Guardrail · AOS · MCP · LLM · CAS execution tracing
+              AI request tracing · AGW · AGS · Guardrail · AOS · MCP · LLM · CAS
             </p>
           </div>
         </div>
@@ -174,6 +173,8 @@ export const Header = () => {
             <RefreshCw className={clsx('h-4 w-4', refreshing && 'animate-spin')} />
             {refreshing ? 'Refreshing…' : 'Refresh Logs'}
           </button>
+
+          <UserMenu />
         </div>
       </div>
 

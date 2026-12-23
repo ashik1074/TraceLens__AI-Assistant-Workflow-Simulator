@@ -14,7 +14,8 @@ export default defineConfig({
     // Keeps the browser on one origin, so no SSH-bearing backend is ever
     // exposed directly to the page.
     proxy: {
-      '/api': { target: API_TARGET, changeOrigin: true },
+      // xfwd passes the real client address, which the sign-in rate limit uses.
+      '/api': { target: API_TARGET, changeOrigin: true, xfwd: true },
     },
   },
   build: {

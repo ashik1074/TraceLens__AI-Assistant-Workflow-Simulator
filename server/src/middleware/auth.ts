@@ -1,21 +1,28 @@
 import type { NextFunction, Request, Response } from 'express';
 import { config } from '../config/env';
+import { SESSION_COOKIE, readCookie, readToken } from '../auth/session';
+import { findUser } from '../auth/users';
 
 /**
- * Optional shared-secret gate. Disabled unless API_TOKEN is set, so local
- * development stays friction-free while a shared deployment can be locked down.
+ * Every log route needs a signed-in user. Scripts and probes may instead send
+ * the shared API_TOKEN (x-api-key / Bearer) when one is configured.
  */
-export const requireApiToken = (req: Request, res: Response, next: NextFunction): void => {
-  if (!config.apiToken) {
+export const requireAuth = (req: Request, res: Response, next: NextFunction): void => {
+  if (config.apiToken) {
+    const key = req.header('x-api-key') ?? req.header('authorization')?.replace(/^Bearer\s+/i, '');
+    if (key && key === config.apiToken) {
+      next();
+      return;
+    }
+  }
+
+  const session = readToken(readCookie(req, SESSION_COOKIE));
+  // A user removed from the users file loses access at once, even mid-session.
+  if (session && findUser(session.sub)) {
+    res.locals.user = session.sub;
     next();
     return;
   }
 
-  const header = req.header('x-api-key') ?? req.header('authorization')?.replace(/^Bearer\s+/i, '');
-  if (header && header === config.apiToken) {
-    next();
-    return;
-  }
-
-  res.status(401).json({ error: 'Unauthorized', message: 'A valid x-api-key header is required.' });
+  res.status(401).json({ error: 'Unauthorized', message: 'Please sign in to continue.', code: 'AUTH_REQUIRED' });
 };

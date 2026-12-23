@@ -1,4 +1,6 @@
-# AI Assistant Workflow Simulator
+# TraceLens
+
+*AI request tracing for the AI Assistant.*
 
 A visual debugging and monitoring tool that reconstructs how a user prompt travels through
 **AGW → AGS (guardrail) → AOS → MCP servers → LLM**, plus chat attachments through **CAS**, from the
@@ -158,13 +160,18 @@ All backend settings live in `server/.env` (see `server/.env.example` for the an
 
 | Method | Route | Returns |
 | --- | --- | --- |
-| `GET` | `/api/health` | Liveness + per-service read status |
+| `POST` | `/api/auth/login` | `{email, password, remember}` → sets the session cookie |
+| `POST` | `/api/auth/logout` | Clears the session cookie |
+| `GET` | `/api/auth/me` | The signed-in user, or 401 |
+| `GET` | `/api/health` | Liveness; per-service read status only when signed in |
 | `GET` | `/api/logs/latest` | Record summaries (newest first) + facet counts |
 | `POST` | `/api/logs/refresh` | Reads what was appended, then same as `latest` |
 | `GET` | `/api/logs/:id` | Full record: steps, outcome, errors, tokens, raw logs |
 | `GET` | `/api/logs/:id/workflow` | Steps + outcome + token summary |
 | `GET` | `/api/logs/:id/errors` | Detected errors |
 | `GET` | `/api/logs/:id/raw?component=AGW\|AGS\|AOS\|CAS` | Raw parsed lines |
+
+Every `/api/logs/*` route needs a signed-in session (or `x-api-key` when `API_TOKEN` is set).
 
 `latest` / `refresh` accept `limit`, `q`, `component`, `status` (comma list of `SUCCESS, REFUSED,
 STOPPED, ERROR, PARTIAL, IN_PROGRESS`), `kind` (`CHAT, ATTACHMENT, APPROVAL, API, SYSTEM`), `tool`,
@@ -278,7 +285,17 @@ phone.
   pattern (and `^[A-Za-z0-9._-]+$`). The only commands issued are `stat`, `find -maxdepth 1` and
   `tail -c +<int>` on those paths — no user input reaches a command string.
 - Log reads are read-only — nothing is ever written to the service server.
-- `API_TOKEN` adds a shared-secret gate over `/api/logs/*` for shared deployments.
+- **Sign-in.** The app opens on a sign-in page; every `/api/logs/*` route requires a session.
+  - Accounts live in `server/data/users.json` as **scrypt hashes** — no plain-text passwords
+    anywhere. Add or reset one with `npm run user:add -w server -- <email> [name] [role]` (it asks
+    for the password without echoing it). Removing a user from the file revokes access at once.
+  - The session is an HMAC-signed, **httpOnly**, `SameSite=Lax` cookie (Secure over HTTPS): 12 h,
+    or 7 days with "Keep me signed in". Set `SESSION_SECRET` in `server/.env`, or every restart
+    signs everyone out.
+  - Wrong email and wrong password get the same message and take the same time. 5 failures for
+    one email (or 20 from one address) in 15 minutes lock it out until the window passes.
+  - A session that expires mid-use returns the app to the sign-in page.
+- `API_TOKEN` lets scripts and probes call `/api/logs/*` with `x-api-key` instead of a session.
 
 ---
 

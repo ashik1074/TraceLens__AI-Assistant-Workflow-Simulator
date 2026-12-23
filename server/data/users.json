@@ -1,0 +1,22 @@
+{
+  "users": [
+    {
+      "email": "admin.tracelens1@yopmail.com",
+      "name": "Admin 1",
+      "role": "admin",
+      "passwordHash": "scrypt$16384$8$1$GXKbUWBUFNd6OS3ZSE0Jow==$U9VVdeqbLeNUlwVMzYTia0KeUnmKX7oPaJKz4CaWxaWYkcKGrzIxMAfsJ352mtdmQgXfD19OCRHl0P/qr8Q99Q=="
+    },
+    {
+      "email": "admin.tracelens2@yopmail.com",
+      "name": "Admin 2",
+      "role": "admin",
+      "passwordHash": "scrypt$16384$8$1$7nQnBktB+72VnNBGJ/q7Cw==$H3p8Ww/j1jjdMP1qL9ZryuL0tJhicQ6SMaobuzlPGtys1MRMaSMaW38wYxlQ+wDkamA9qZZ//NQI3YLbjXz85A=="
+    },
+    {
+      "email": "admin.tracelens3@yopmail.com",
+      "name": "Admin 3",
+      "role": "admin",
+      "passwordHash": "scrypt$16384$8$1$scOpKsLFpvidp+fBM5l8CA==$vU+TKMpf7mzXH8usMFNwVSuD4d54I8xiMAauOvZxuXtAFMjK970WYQpR9TS70MkBLin18Nmc4by6rtzygcjPfg=="
+    }
+  ]
+}

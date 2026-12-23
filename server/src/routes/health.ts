@@ -1,11 +1,22 @@
 import { Router } from 'express';
 import { config } from '../config/env';
 import { getExecutions } from '../services/logStore';
+import { SESSION_COOKIE, readCookie, readToken } from '../auth/session';
+import { findUser } from '../auth/users';
 
 export const healthRouter = Router();
 
 /** GET /api/health — liveness plus whether the log source is actually usable. */
-healthRouter.get('/', async (_req, res) => {
+healthRouter.get('/', async (req, res) => {
+  // Probes get liveness only; the host and file layout are for signed-in users.
+  const session = readToken(readCookie(req, SESSION_COOKIE));
+  const key = req.header('x-api-key');
+  const trusted = (session && findUser(session.sub)) || (config.apiToken && key === config.apiToken);
+  if (!trusted) {
+    res.json({ status: 'ok', uptimeSeconds: Math.round(process.uptime()) });
+    return;
+  }
+
   const base = {
     status: 'ok' as const,
     uptimeSeconds: Math.round(process.uptime()),

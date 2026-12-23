@@ -161,3 +161,11 @@
   border: 1px solid rgb(var(--line));
   border-radius: 8px;
 }
+
+/* Sign-in page: gradient headline text. */
+.tl-gradient-text {
+  background: linear-gradient(100deg, #7dd3fc 0%, #a5b4fc 38%, #c084fc 68%, #f0abfc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

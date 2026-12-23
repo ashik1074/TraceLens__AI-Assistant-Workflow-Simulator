@@ -95,6 +95,15 @@ export const config = {
   corsOrigin: str('CORS_ORIGIN', 'http://localhost:5173'),
   apiToken: str('API_TOKEN') || undefined,
 
+  /** Sign-in. Users live in USERS_FILE as scrypt hashes; sessions are signed cookies. */
+  auth: {
+    usersFile: path.resolve(__dirname, '../..', str('USERS_FILE', 'data/users.json')),
+    sessionSecret: str('SESSION_SECRET') || undefined,
+    sessionHours: num('SESSION_HOURS', 12),
+    rememberDays: num('SESSION_REMEMBER_DAYS', 7),
+    secureCookie: str('COOKIE_SECURE', 'auto').toLowerCase(),
+  },
+
   logSource: (str('LOG_SOURCE', 'mock').toLowerCase() === 'ssh' ? 'ssh' : 'mock') as 'ssh' | 'mock',
 
   ssh: {
